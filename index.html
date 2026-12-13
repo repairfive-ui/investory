@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Бюджет</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Arial, sans-serif; background: #1e1e2e; color: #cdd6f4; padding: 15px; font-size: 13px; }
+        .container { max-width: 1500px; margin: 0 auto; }
+        h1 { color: #89b4fa; font-size: 20px; margin-bottom: 2px; }
+        .month-title { font-size: 22px; font-weight: bold; color: #a6e3a1; margin-bottom: 8px; }
+        .month-title .day-num { color: #a6e3a1; font-size: 22px; margin-left: 6px; }
+        h2 { color: #a6e3a1; margin-bottom: 8px; font-size: 14px; }
+        .card { background: #181825; border-radius: 10px; padding: 10px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+        button { padding: 5px 10px; border-radius: 6px; border: none; background: #89b4fa; color: #1e1e2e; font-weight: bold; cursor: pointer; font-size: 11px; margin-right: 3px; margin-bottom: 3px; }
+        button:hover { background: #74a8e8; }
+        button.danger { background: #f38ba8; }
+        button.danger:hover { background: #e07a96; }
+        button.success { background: #a6e3a1; }
+        button.small { padding: 3px 6px; font-size: 10px; }
+        .toolbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .toolbar input, .toolbar select { padding: 4px 8px; border-radius: 5px; border: 1px solid #313244; background: #1e1e2e; color: #cdd6f4; font-size: 12px; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th, td { border: 1px solid #313244; padding: 3px 5px; text-align: center; min-width: 60px; }
+        th { background: #313244; color: #89b4fa; font-weight: bold; position: relative; }
+        td.day { background: #1e1e2e; font-weight: bold; color: #6c7086; }
+        td.amount { text-align: right; }
+        td.total { background: #313244; font-weight: bold; color: #a6e3a1; }
+        td.total-expense { background: #313244; font-weight: bold; color: #f38ba8; }
+        .input-cell { width: 100%; border: none; background: transparent; color: #cdd6f4; text-align: right; font-size: 12px; padding: 1px; }
+        .input-cell:focus { outline: 1px solid #89b4fa; background: #1e1e2e; }
+        .add-category { display: flex; gap: 6px; margin-top: 6px; align-items: center; flex-wrap: wrap; }
+        .add-category input { padding: 4px 8px; border-radius: 5px; border: 1px solid #313244; background: #1e1e2e; color: #cdd6f4; font-size: 12px; }
+        .hint { color: #6c7086; font-size: 11px; margin-top: 3px; }
+        .invest-row { display: flex; gap: 6px; align-items: center; margin-bottom: 5px; flex-wrap: wrap; }
+        .invest-row input, .invest-row select { padding: 4px 8px; border-radius: 5px; border: 1px solid #313244; background: #1e1e2e; color: #cdd6f4; font-size: 12px; }
+        .invest-row input.amount { width: 100px; text-align: right; }
+        .compare-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .compare-table th, .compare-table td { border: 1px solid #313244; padding: 5px 8px; text-align: right; }
+        .compare-table th { background: #313244; color: #89b4fa; text-align: center; }
+        .compare-table td.up { color: #f38ba8; }
+        .compare-table td.down { color: #a6e3a1; }
+        .delete-col { color: #f38ba8; cursor: pointer; font-size: 10px; margin-left: 3px; opacity: 0; transition: opacity 0.2s; }
+        th:hover .delete-col { opacity: 1; }
+        .delete-col:hover { color: #e07a96; }
+
+        /* Верхняя панель */
+        .top-row { display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 10px; }
+        .top-left { flex: 1; min-width: 300px; }
+        .top-right { position: relative; z-index: 2; margin-top: -20px; }
+
+        /* Сводка + активы в одной строке */
+        .summary-assets-row { display: flex; gap: 30px; flex-wrap: wrap; align-items: flex-start; }
+        .summary-row { display: flex; gap: 30px; flex-wrap: wrap; font-size: 22px; font-weight: bold; align-items: flex-start; }
+        .summary-row > div { display: flex; flex-direction: column; }
+        .summary-row .label { font-size: 14px; color: #6c7086; font-weight: normal; margin-bottom: 3px; }
+        .summary-row .green { color: #a6e3a1; }
+        .summary-row .red { color: #f38ba8; }
+        .summary-row .blue { color: #89b4fa; }
+        .summary-row .white { color: #cdd6f4; }
+
+        /* Поля активов */
+        .assets-row { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; margin-top: 0; }
+        .asset-field { display: flex; flex-direction: column; min-width: 150px; }
+        .asset-field label { font-size: 14px; color: #6c7086; margin-bottom: 3px; }
+        .asset-field input { padding: 5px 10px; border-radius: 5px; border: 1px solid #313244; background: #1e1e2e; color: #cdd6f4; font-size: 18px; width: 140px; text-align: right; }
+        .asset-yield { font-size: 10px; color: #6c7086; margin-top: 3px; line-height: 1.3; }
+        .asset-yield span { color: #a6e3a1; }
+        .asset-detail { font-size: 10px; color: #6c7086; margin-top: 2px; }
+
+        /* Поля для ввода % и цены пая (внизу) */
+        .percent-row { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-end; margin-top: 10px; padding-top: 8px; border-top: 1px solid #313244; }
+        .percent-field { display: flex; flex-direction: column; }
+        .percent-field label { font-size: 11px; color: #6c7086; margin-bottom: 2px; }
+        .percent-field input { padding: 4px 8px; border-radius: 5px; border: 1px solid #313244; background: #1e1e2e; color: #cdd6f4; font-size: 13px; width: 80px; text-align: right; }
+
+        /* Калькулятор */
+        .calc { background: #181825; border-radius: 10px; padding: 14px; width: 300px; box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
+        .calc input { width: 100%; padding: 10px; font-size: 22px; text-align: right; border: none; border-radius: 5px; background: #1e1e2e; color: #cdd6f4; margin-bottom: 8px; }
+        .calc-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+        .calc-buttons button { padding: 11px 0; font-size: 18px; margin: 0; border-radius: 5px; }
+        .calc-buttons .op { background: #313244; color: #cdd6f4; }
+        .calc-buttons .op:hover { background: #45475a; }
+        .calc-buttons .eq { background: #a6e3a1; }
+        .calc-buttons .eq:hover { background: #8fd18a; }
+        .calc-buttons .clear { background: #f38ba8; }
+        .calc-buttons .clear:hover { background: #e07a96; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+        <div class="top-row">
+            <div class="top-left">
+                <h1>💰 Бюджет</h1>
+                <div class="month-title" id="monthTitle">—</div>
+
+                <!-- Сводка + активы в одной строке -->
+                <div class="card">
+                    <div class="summary-assets-row">
+                        <div class="summary-row">
+                            <div><span class="label">Остаток на карте</span><span class="green" id="bigBalance">0.00</span> ₽</div>
+                            <div><span class="label">Расходы</span><span class="red" id="bigExpense">0.00</span> ₽</div>
+                            <div><span class="label">Инвестиции</span><span class="blue" id="bigInvest">0.00</span> ₽</div>
+                            <div><span class="label">Пополнения</span><span class="white" id="bigIncome">0.00</span> ₽</div>
+                        </div>
+                        <div class="assets-row">
+                            <div class="asset-field">
+                                <label>ФП</label>
+                                <input type="number" id="assetFP" step="0.01" onchange="updateAsset('ФП', this.value)">
+                                <div class="asset-yield" id="yieldFP">—</div>
+                            </div>
+                            <div class="asset-field">
+                                <label>Буфер</label>
+                                <input type="number" id="assetBuffer" step="0.01" onchange="updateAsset('Буфер', this.value)">
+                                <div class="asset-yield" id="yieldBuffer">—</div>
+                            </div>
+                            <div class="asset-field">
+                                <label>LQDT (сумма)</label>
+                                <input type="number" id="assetLQDT" step="0.01" onchange="updateAsset('LQDT', this.value)">
+                                <div class="asset-detail" id="detailLQDT">—</div>
+                                <div class="asset-yield" id="yieldLQDT">—</div>
+                            </div>
+                            <div class="asset-field">
+                                <label>TMON (сумма)</label>
+                                <input type="number" id="assetTMON" step="0.01" onchange="updateAsset('TMON', this.value)">
+                                <div class="asset-detail" id="detailTMON">—</div>
+                                <div class="asset-yield" id="yieldTMON">—</div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Поля для ввода % и цены пая -->
+                    <div class="percent-row">
+                        <div class="percent-field"><label>ФП, %</label><input type="number" id="percentFP" step="0.1" value="6" onchange="updatePercent('ФП', this.value)"></div>
+                        <div class="percent-field"><label>Буфер, %</label><input type="number" id="percentBuffer" step="0.1" value="6" onchange="updatePercent('Буфер', this.value)"></div>
+                        <div class="percent-field"><label>LQDT, %</label><input type="number" id="percentLQDT" step="0.1" value="14" onchange="updatePercent('LQDT', this.value)"></div>
+                        <div class="percent-field"><label>TMON, %</label><input type="number" id="percentTMON" step="0.1" value="14" onchange="updatePercent('TMON', this.value)"></div>
+                        <div class="percent-field"><label>Цена LQDT, ₽</label><input type="number" id="priceLQDT" step="0.0001" value="2.11" onchange="updatePrice('LQDT', this.value)"></div>
+                        <div class="percent-field"><label>Паи LQDT</label><input type="number" id="sharesLQDT" step="1" value="0" onchange="updateShares('LQDT', this.value)"></div>
+                        <div class="percent-field"><label>Цена TMON, ₽</label><input type="number" id="priceTMON" step="0.0001" value="163" onchange="updatePrice('TMON', this.value)"></div>
+                        <div class="percent-field"><label>Паи TMON</label><input type="number" id="sharesTMON" step="1" value="0" onchange="updateShares('TMON', this.value)"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Калькулятор справа -->
+            <div class="top-right">
+                <div class="calc">
+                    <input type="text" id="calcDisplay" readonly value="0">
+                    <div class="calc-buttons">
+                        <button class="clear" onclick="calcClear()">C</button>
+                        <button class="op" onclick="calcOp('(')">(</button>
+                        <button class="op" onclick="calcOp(')')">)</button>
+                        <button class="op" onclick="calcOp('/')">÷</button>
+                        <button onclick="calcNum('7')">7</button>
+                        <button onclick="calcNum('8')">8</button>
+                        <button onclick="calcNum('9')">9</button>
+                        <button class="op" onclick="calcOp('*')">×</button>
+                        <button onclick="calcNum('4')">4</button>
+                        <button onclick="calcNum('5')">5</button>
+                        <button onclick="calcNum('6')">6</button>
+                        <button class="op" onclick="calcOp('-')">−</button>
+                        <button onclick="calcNum('1')">1</button>
+                        <button onclick="calcNum('2')">2</button>
+                        <button onclick="calcNum('3')">3</button>
+                        <button class="op" onclick="calcOp('+')">+</button>
+                        <button onclick="calcNum('0')">0</button>
+                        <button onclick="calcNum('.')">.</button>
+                        <button class="eq" onclick="calcEq()" style="grid-column: span 2;">=</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ПАНЕЛЬ УПРАВЛЕНИЯ -->
+        <div class="card">
+            <div class="toolbar">
+                <label>Месяц:</label>
+                <input type="month" id="monthPicker">
+                <button class="success" onclick="exportCSV()">📥 CSV</button>
+                <button class="success" onclick="exportJSON()">💾 JSON</button>
+                <label style="background:#89b4fa; padding:5px 10px; border-radius:6px; cursor:pointer; color:#1e1e2e; font-weight:bold; font-size:11px;">
+                    📂 Загрузить
+                    <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importJSON(event)">
+                </label>
+                <button class="danger" onclick="clearMonth()">🗑 Очистить</button>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px;">
+                <label>Вход на начало месяца:</label>
+                <input type="number" id="startBalance" step="0.01" style="padding:4px 8px; border-radius:5px; border:1px solid #313244; background:#1e1e2e; color:#cdd6f4; font-size:13px; width:130px;" onchange="updateStartBalance(this.value)">
+                <span class="hint">(переносится автоматически из прошлого месяца)</span>
+            </div>
+        </div>
+
+        <!-- ТАБЛИЦА -->
+        <div class="card">
+            <h2>Расходы</h2>
+            <div class="table-wrap">
+                <table id="budgetTable">
+                    <thead id="tableHead"></thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+            <div class="add-category">
+                <input type="text" id="newCategoryName" placeholder="Название новой категории">
+                <button onclick="addCategory()">➕ Добавить</button>
+            </div>
+        </div>
+
+        <!-- ПОПОЛНЕНИЯ -->
+        <div class="card">
+            <h2>Пополнения карты</h2>
+            <div id="incomeList"></div>
+            <div class="invest-row">
+                <input type="date" id="incomeDate">
+                <input type="text" id="incomeName" placeholder="Название" style="flex:1; min-width:120px;">
+                <input type="number" id="incomeAmount" class="amount" placeholder="Сумма" step="0.01">
+                <button onclick="addIncome()">➕ Добавить</button>
+            </div>
+            <div class="hint">Общая сумма: <span id="incomeTotalHint" style="color:#a6e3a1; font-weight:bold;">0.00</span> ₽</div>
+        </div>
+
+        <!-- ИНВЕСТИЦИИ -->
+        <div class="card">
+            <h2>Инвестиции</h2>
+            <div id="investList"></div>
+            <div class="invest-row">
+                <input type="date" id="investDate">
+                <select id="investAsset">
+                    <option value="LQDT">LQDT</option>
+                    <option value="SBMM">SBMM</option>
+                    <option value="TMON">TMON</option>
+                    <option value="Буфер">Буфер</option>
+                    <option value="ФП">ФП</option>
+                    <option value="БС">БС</option>
+                    <option value="Другое">Другое</option>
+                </select>
+                <select id="investType">
+                    <option value="plus">Пополнение (+)</option>
+                    <option value="minus">Изъятие (−)</option>
+                </select>
+                <input type="number" id="investAmount" class="amount" placeholder="Сумма" step="0.01">
+                <button onclick="addInvest()">➕ Добавить</button>
+            </div>
+            <div class="hint">Общая сумма (пополнения − изъятия): <span id="investTotalHint" style="color:#89b4fa; font-weight:bold;">0.00</span> ₽</div>
+        </div>
+
+        <!-- СРАВНЕНИЕ -->
+        <div class="card">
+            <h2>Сравнение по категориям (3 последних месяца)</h2>
+            <div id="compareContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        let allData = JSON.parse(localStorage.getItem('budgetV10Data')) || {};
+        let currentMonth = new Date().toISOString().slice(0, 7);
+        let assetValues = JSON.parse(localStorage.getItem('budgetV10Assets')) || { "ФП": 0, "Буфер": 0, "LQDT": 0, "TMON": 0 };
+        let assetPercents = JSON.parse(localStorage.getItem('budgetV10Percents')) || { "ФП": 6, "Буфер": 6, "LQDT": 14, "TMON": 14 };
+        let assetPrices = JSON.parse(localStorage.getItem('budgetV10Prices')) || { "LQDT": 2.11, "TMON": 163 };
+        let assetShares = JSON.parse(localStorage.getItem('budgetV10Shares')) || { "LQDT": 0, "TMON": 0 };
+
+        function initMonth(month) {
+            if (!allData[month]) {
+                allData[month] = {
+                    categories: ["Супермаркеты", "ЖКХ", "Связь", "Отдых", "Ozon", "АЗС", "Прочее", "Импульс", "Переводы"],
+                    expenses: {},
+                    incomes: [],
+                    investments: [],
+                    startBalance: 0
+                };
+                saveData();
+            }
+            return allData[month];
+        }
+
+        function saveData() { localStorage.setItem('budgetV10Data', JSON.stringify(allData)); }
+        function saveAssets() { localStorage.setItem('budgetV10Assets', JSON.stringify(assetValues)); }
+        function savePercents() { localStorage.setItem('budgetV10Percents', JSON.stringify(assetPercents)); }
+        function savePrices() { localStorage.setItem('budgetV10Prices', JSON.stringify(assetPrices)); }
+        function saveShares() { localStorage.setItem('budgetV10Shares', JSON.stringify(assetShares)); }
+
+        // ===== АКТИВЫ =====
+        function updateAsset(name, value) {
+            assetValues[name] = parseFloat(value) || 0;
+            saveAssets();
+            renderAssets();
+        }
+
+        function updatePercent(name, value) {
+            assetPercents[name] = parseFloat(value) || 0;
+            savePercents();
+            renderAssets();
+        }
+
+        function updatePrice(name, value) {
+            assetPrices[name] = parseFloat(value) || 0;
+            savePrices();
+            // Пересчитываем сумму для LQDT и TMON
+            if (name === 'LQDT' || name === 'TMON') {
+                const shares = assetShares[name] || 0;
+                assetValues[name] = shares * assetPrices[name];
+                saveAssets();
+            }
+            renderAssets();
+        }
+
+        function updateShares(name, value) {
+            assetShares[name] = parseInt(value) || 0;
+            saveShares();
+            // Пересчитываем сумму для LQDT и TMON
+            if (name === 'LQDT' || name === 'TMON') {
+                assetValues[name] = assetShares[name] * (assetPrices[name] || 0);
+                saveAssets();
+            }
+            renderAssets();
+        }
+
+        function renderAssets() {
+            // Суммы
+            document.getElementById('assetFP').value = (assetValues["ФП"] || 0).toFixed(2);
+            document.getElementById('assetBuffer').value = (assetValues["Буфер"] || 0).toFixed(2);
+            document.getElementById('assetLQDT').value = (assetValues["LQDT"] || 0).toFixed(2);
+            document.getElementById('assetTMON').value = (assetValues["TMON"] || 0).toFixed(2);
+
+            // Цены и паи
+            document.getElementById('priceLQDT').value = assetPrices["LQDT"] || 0;
+            document.getElementById('sharesLQDT').value = assetShares["LQDT"] || 0;
+            document.getElementById('priceTMON').value = assetPrices["TMON"] || 0;
+            document.getElementById('sharesTMON').value = assetShares["TMON"] || 0;
+
+            // Проценты
+            document.getElementById('percentFP').value = assetPercents['ФП'] || 0;
+            document.getElementById('percentBuffer').value = assetPercents['Буфер'] || 0;
+            document.getElementById('percentLQDT').value = assetPercents['LQDT'] || 0;
+            document.getElementById('percentTMON').value = assetPercents['TMON'] || 0;
+
+            // Доходность
+            const names = ['ФП', 'Буфер', 'LQDT', 'TMON'];
+            const yieldIds = { 'ФП': 'yieldFP', 'Буфер': 'yieldBuffer', 'LQDT': 'yieldLQDT', 'TMON': 'yieldTMON' };
+            const detailIds = { 'LQDT': 'detailLQDT', 'TMON': 'detailTMON' };
+
+            names.forEach(name => {
+                const sum = assetValues[name] || 0;
+                const pct = assetPercents[name] || 0;
+                const day = sum * (pct / 100) / 365;
+                const month = sum * (pct / 100) / 12;
+                const year = sum * (pct / 100);
+                document.getElementById(yieldIds[name]).innerHTML = 
+                    `+${day.toFixed(2)} ₽/день · +${month.toFixed(2)} ₽/мес · +${year.toFixed(2)} ₽/год`;
+            });
+
+            // Детали для LQDT и TMON
+            if (detailIds['LQDT']) {
+                const shares = assetShares["LQDT"] || 0;
+                const price = assetPrices["LQDT"] || 0;
+                document.getElementById('detailLQDT').textContent = `${shares} паёв × ${price.toFixed(4)} ₽`;
+            }
+            if (detailIds['TMON']) {
+                const shares = assetShares["TMON"] || 0;
+                const price = assetPrices["TMON"] || 0;
+                document.getElementById('detailTMON').textContent = `${shares} паёв × ${price.toFixed(4)} ₽`;
+            }
+        }
+
+        // ===== КАЛЬКУЛЯТОР =====
+        let calcExpr = '';
+        function calcNum(n) { calcExpr += n; document.getElementById('calcDisplay').value = calcExpr || '0'; }
+        function calcOp(op) { if (calcExpr === '' && op !== '(') return; calcExpr += op; document.getElementById('calcDisplay').value = calcExpr; }
+        function calcClear() { calcExpr = ''; document.getElementById('calcDisplay').value = '0'; }
+        function calcEq() {
+            try {
+                if (!/^[\d+\-*/().]+$/.test(calcExpr)) throw new Error('invalid');
+                const result = Function('"use strict";return (' + calcExpr + ')')();
+                calcExpr = String(result);
+                document.getElementById('calcDisplay').value = calcExpr;
+            } catch (e) { document.getElementById('calcDisplay').value = 'Ошибка'; calcExpr = ''; }
+        }
+
+        // ===== ОТРИСОВКА =====
+        function render() {
+            const monthData = initMonth(currentMonth);
+            const daysInMonth = new Date(currentMonth.split('-')[0], currentMonth.split('-')[1], 0).getDate();
+
+            const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+            const [y, m] = currentMonth.split('-');
+            const today = new Date();
+            const currentDay = (today.getFullYear() === parseInt(y) && today.getMonth() + 1 === parseInt(m)) ? today.getDate() : '';
+            document.getElementById('monthTitle').innerHTML = `${monthNames[parseInt(m) - 1]} ${y} <span class="day-num">${currentDay ? '• ' + currentDay : ''}</span>`;
+
+            const thead = document.getElementById('tableHead');
+            thead.innerHTML = `<tr><th>Число</th>${monthData.categories.map((c, i) => `<th>${c}<span class="delete-col" onclick="removeCategory(${i})">✕</span></th>`).join('')}<th>Итого за день</th><th>Пополнение</th><th>Инвестиции</th></tr>`;
+
+            const incomeByDay = {};
+            monthData.incomes.forEach(inc => {
+                if (inc.date) { const day = parseInt(inc.date.split('-')[2]); incomeByDay[day] = (incomeByDay[day] || 0) + inc.amount; }
+            });
+            const investByDay = {};
+            monthData.investments.forEach(inv => {
+                if (inv.date) { const day = parseInt(inv.date.split('-')[2]); const val = inv.type === 'minus' ? -inv.amount : inv.amount; investByDay[day] = (investByDay[day] || 0) + val; }
+            });
+
+            const tbody = document.getElementById('tableBody');
+            let html = '';
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                html += `<tr><td class="day">${day}</td>`;
+                let dayTotal = 0;
+                monthData.categories.forEach(cat => {
+                    const value = (monthData.expenses[day] && monthData.expenses[day][cat]) || '';
+                    dayTotal += value ? parseFloat(value) : 0;
+                    html += `<td class="amount"><input type="number" class="input-cell" value="${value}" step="0.01" onchange="updateExpense(${day}, '${cat}', this.value)" placeholder="—"></td>`;
+                });
+                html += `<td class="total">${dayTotal > 0 ? dayTotal.toFixed(2) : '—'}</td>`;
+                const dayIncome = incomeByDay[day] || 0;
+                html += `<td style="color:#a6e3a1;">${dayIncome > 0 ? dayIncome.toFixed(2) : '—'}</td>`;
+                const dayInvest = investByDay[day] || 0;
+                const investColor = dayInvest >= 0 ? '#89b4fa' : '#f38ba8';
+                html += `<td style="color:${investColor};">${dayInvest !== 0 ? dayInvest.toFixed(2) : '—'}</td>`;
+                html += `</tr>`;
+            }
+
+            html += `<tr><td class="total">ИТОГО</td>`;
+            let grandTotal = 0;
+            monthData.categories.forEach(cat => {
+                let catTotal = 0;
+                for (let day = 1; day <= daysInMonth; day++) {
+                    if (monthData.expenses[day] && monthData.expenses[day][cat]) catTotal += parseFloat(monthData.expenses[day][cat]);
+                }
+                grandTotal += catTotal;
+                html += `<td class="total">${catTotal > 0 ? catTotal.toFixed(2) : '—'}</td>`;
+            });
+            html += `<td class="total-expense">${grandTotal.toFixed(2)}</td>`;
+            html += `<td class="total">${Object.values(incomeByDay).reduce((s, v) => s + v, 0).toFixed(2)}</td>`;
+            html += `<td class="total">${Object.values(investByDay).reduce((s, v) => s + v, 0).toFixed(2)}</td>`;
+            html += `</tr>`;
+            tbody.innerHTML = html;
+
+            document.getElementById('startBalance').value = monthData.startBalance || 0;
+
+            renderAssets();
+            renderIncomes();
+            renderInvestments();
+            renderSummary();
+            renderCompare();
+        }
+
+        function renderIncomes() {
+            const monthData = initMonth(currentMonth);
+            const list = document.getElementById('incomeList');
+            if (monthData.incomes.length === 0) { list.innerHTML = '<div class="hint">Пополнений пока нет</div>'; }
+            else {
+                list.innerHTML = monthData.incomes.map((inc, i) => `
+                    <div class="invest-row">
+                        <span style="width:90px;">${inc.date || '—'}</span>
+                        <span style="flex:1;">${inc.name}</span>
+                        <span style="width:100px; text-align:right; color:#a6e3a1;">${inc.amount.toFixed(2)} ₽</span>
+                        <button class="danger small" onclick="removeIncome(${i})">✕</button>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('incomeTotalHint').textContent = monthData.incomes.reduce((s, inc) => s + inc.amount, 0).toFixed(2);
+        }
+
+        function renderInvestments() {
+            const monthData = initMonth(currentMonth);
+            const list = document.getElementById('investList');
+            if (monthData.investments.length === 0) { list.innerHTML = '<div class="hint">Инвестиций пока нет</div>'; }
+            else {
+                list.innerHTML = monthData.investments.map((inv, i) => {
+                    const isMinus = inv.type === 'minus';
+                    const color = isMinus ? '#f38ba8' : '#89b4fa';
+                    const sign = isMinus ? '−' : '+';
+                    return `
+                        <div class="invest-row">
+                            <span style="width:90px;">${inv.date}</span>
+                            <span style="flex:1;">${inv.asset}</span>
+                            <span style="width:100px; text-align:right; color:${color};">${sign}${inv.amount.toFixed(2)} ₽</span>
+                            <button class="danger small" onclick="removeInvest(${i})">✕</button>
+                        </div>
+                    `;
+                }).join('');
+            }
+            const total = monthData.investments.reduce((s, inv) => s + (inv.type === 'minus' ? -inv.amount : inv.amount), 0);
+            document.getElementById('investTotalHint').textContent = total.toFixed(2);
+        }
+
+        function renderSummary() {
+            const monthData = initMonth(currentMonth);
+            const daysInMonth = new Date(currentMonth.split('-')[0], currentMonth.split('-')[1], 0).getDate();
+
+            const totalIncome = monthData.incomes.reduce((s, inc) => s + inc.amount, 0);
+            let totalExpense = 0;
+            for (let day = 1; day <= daysInMonth; day++) {
+                if (monthData.expenses[day]) Object.values(monthData.expenses[day]).forEach(v => totalExpense += parseFloat(v) || 0);
+            }
+            const totalInvest = monthData.investments.reduce((s, inv) => s + (inv.type === 'minus' ? -inv.amount : inv.amount), 0);
+            const startBal = monthData.startBalance || 0;
+
+            const incomeAfterInvest = totalIncome - totalInvest;
+            const endBal = startBal + incomeAfterInvest - totalExpense;
+
+            document.getElementById('bigBalance').textContent = endBal.toFixed(2);
+            document.getElementById('bigExpense').textContent = totalExpense.toFixed(2);
+            document.getElementById('bigInvest').textContent = totalInvest.toFixed(2);
+            document.getElementById('bigIncome').textContent = totalIncome.toFixed(2);
+        }
+
+        function renderCompare() {
+            const container = document.getElementById('compareContainer');
+            const [year, month] = currentMonth.split('-').map(Number);
+            const months = [];
+            for (let i = 0; i < 3; i++) { let y = year, m = month - i; while (m <= 0) { m += 12; y--; } months.unshift(`${y}-${String(m).padStart(2, '0')}`); }
+
+            const hasData = months.some(m => allData[m]);
+            if (!hasData) { container.innerHTML = '<div class="hint">Нет данных</div>'; return; }
+
+            const allCats = new Set();
+            months.forEach(m => { if (allData[m]) allData[m].categories.forEach(c => allCats.add(c)); });
+            if (allCats.size === 0) { container.innerHTML = '<div class="hint">Нет категорий</div>'; return; }
+
+            const totals = {};
+            months.forEach(m => {
+                totals[m] = {};
+                const data = allData[m];
+                if (!data) return;
+                const daysInM = new Date(parseInt(m.split('-')[0]), parseInt(m.split('-')[1]), 0).getDate();
+                allCats.forEach(cat => {
+                    let sum = 0;
+                    for (let day = 1; day <= daysInM; day++) if (data.expenses[day] && data.expenses[day][cat]) sum += parseFloat(data.expenses[day][cat]);
+                    totals[m][cat] = sum;
+                });
+            });
+
+            const monthNames = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+            let html = `<table class="compare-table"><tr><th>Категория</th>`;
+            months.forEach(m => { const [y, mo] = m.split('-'); html += `<th>${monthNames[parseInt(mo) - 1]} ${y}</th>`; });
+            html += `<th>Разница</th></tr>`;
+
+            allCats.forEach(cat => {
+                html += `<tr><td style="text-align:left;">${cat}</td>`;
+                months.forEach(m => { html += `<td>${(totals[m][cat] || 0).toFixed(2)}</td>`; });
+                const last = totals[months[2]][cat] || 0;
+                const prev = totals[months[1]][cat] || 0;
+                const diff = last - prev;
+                const diffClass = diff > 0 ? 'up' : (diff < 0 ? 'down' : '');
+                html += `<td class="${diffClass}">${diff > 0 ? '+' : ''}${diff.toFixed(2)}</td></tr>`;
+            });
+            html += `</table>`;
+            container.innerHTML = html;
+        }
+
+        function updateExpense(day, category, value) {
+            const monthData = initMonth(currentMonth);
+            if (!monthData.expenses[day]) monthData.expenses[day] = {};
+            if (value === '' || value === '0') {
+                delete monthData.expenses[day][category];
+                if (Object.keys(monthData.expenses[day]).length === 0) delete monthData.expenses[day];
+            } else { monthData.expenses[day][category] = parseFloat(value); }
+            saveData(); renderSummary(); renderCompare();
+        }
+
+        function updateStartBalance(value) {
+            const monthData = initMonth(currentMonth);
+            monthData.startBalance = parseFloat(value) || 0;
+            saveData(); renderSummary();
+        }
+
+        function addCategory() {
+            const name = document.getElementById('newCategoryName').value.trim();
+            if (!name) { alert('Введите название'); return; }
+            const monthData = initMonth(currentMonth);
+            if (monthData.categories.includes(name)) { alert('Уже есть'); return; }
+            monthData.categories.push(name);
+            saveData(); document.getElementById('newCategoryName').value = ''; render();
+        }
+
+        function removeCategory(index) {
+            const monthData = initMonth(currentMonth);
+            if (monthData.categories.length <= 1) { alert('Нельзя удалить последнюю'); return; }
+            const removed = monthData.categories[index];
+            if (!confirm(`Удалить категорию "${removed}"?`)) return;
+            monthData.categories.splice(index, 1);
+            Object.keys(monthData.expenses).forEach(day => delete monthData.expenses[day][removed]);
+            saveData(); render();
+        }
+
+        function addIncome() {
+            const date = document.getElementById('incomeDate').value;
+            const name = document.getElementById('incomeName').value.trim();
+            const amountStr = document.getElementById('incomeAmount').value.trim();
+            if (!date || !name || !amountStr) { alert('Введите дату, название и сумму'); return; }
+            const amount = parseFloat(amountStr);
+            if (isNaN(amount)) { alert('Сумма должна быть числом'); return; }
+            const monthData = initMonth(currentMonth);
+            monthData.incomes.push({ date, name, amount });
+            saveData(); document.getElementById('incomeName').value = ''; document.getElementById('incomeAmount').value = ''; render();
+        }
+
+        function removeIncome(index) {
+            const monthData = initMonth(currentMonth);
+            monthData.incomes.splice(index, 1); saveData(); render();
+        }
+
+        function addInvest() {
+            const date = document.getElementById('investDate').value;
+            const asset = document.getElementById('investAsset').value;
+            const type = document.getElementById('investType').value;
+            const amountStr = document.getElementById('investAmount').value.trim();
+            if (!date || !amountStr) { alert('Введите дату и сумму'); return; }
+            const amount = parseFloat(amountStr);
+            if (isNaN(amount)) { alert('Сумма должна быть числом'); return; }
+            if (type === 'minus' && asset !== 'Буфер' && asset !== 'ФП') {
+                alert('Изъятие доступно только для тикеров "Буфер" и "ФП"');
+                return;
+            }
+            if (type === 'minus' && (asset === 'Буфер' || asset === 'ФП')) {
+                const currentVal = assetValues[asset] || 0;
+                if (currentVal - amount < 0) {
+                    alert(`Недостаточно средств в "${asset}". Текущий остаток: ${currentVal.toFixed(2)} ₽`);
+                    return;
+                }
+            }
+            const monthData = initMonth(currentMonth);
+            monthData.investments.push({ date, asset, type, amount });
+            if (assetValues[asset] !== undefined) {
+                if (type === 'minus') {
+                    assetValues[asset] -= amount;
+                } else {
+                    assetValues[asset] += amount;
+                    // Для LQDT и TMON пересчитываем паи
+                    if (asset === 'LQDT' || asset === 'TMON') {
+                        const price = assetPrices[asset] || 0;
+                        if (price > 0) {
+                            const newShares = Math.floor(amount / price);
+                            assetShares[asset] = (assetShares[asset] || 0) + newShares;
+                            saveShares();
+                        }
+                    }
+                }
+                saveAssets();
+            }
+            saveData(); document.getElementById('investAmount').value = ''; render();
+        }
+
+        function removeInvest(index) {
+            const monthData = initMonth(currentMonth);
+            const inv = monthData.investments[index];
+            if (assetValues[inv.asset] !== undefined) {
+                if (inv.type === 'minus') {
+                    assetValues[inv.asset] += inv.amount;
+                } else {
+                    assetValues[inv.asset] -= inv.amount;
+                    // Для LQDT и TMON откатываем паи
+                    if (inv.asset === 'LQDT' || inv.asset === 'TMON') {
+                        const price = assetPrices[inv.asset] || 0;
+                        if (price > 0) {
+                            const removedShares = Math.floor(inv.amount / price);
+                            assetShares[inv.asset] = Math.max(0, (assetShares[inv.asset] || 0) - removedShares);
+                            saveShares();
+                        }
+                    }
+                }
+                saveAssets();
+            }
+            monthData.investments.splice(index, 1); saveData(); render();
+        }
+
+        function exportCSV() {
+            const monthData = initMonth(currentMonth);
+            const daysInMonth = new Date(currentMonth.split('-')[0], currentMonth.split('-')[1], 0).getDate();
+            let csv = 'Число;' + monthData.categories.join(';') + ';Итого за день;Пополнение;Инвестиции\n';
+            for (let day = 1; day <= daysInMonth; day++) {
+                let row = [day], dayTotal = 0;
+                monthData.categories.forEach(cat => { const val = (monthData.expenses[day] && monthData.expenses[day][cat]) || ''; row.push(val); dayTotal += val ? parseFloat(val) : 0; });
+                row.push(dayTotal > 0 ? dayTotal.toFixed(2) : '');
+                const dayIncome = monthData.incomes.filter(inc => inc.date && parseInt(inc.date.split('-')[2]) === day).reduce((s, inc) => s + inc.amount, 0);
+                row.push(dayIncome > 0 ? dayIncome.toFixed(2) : '');
+                const dayInvest = monthData.investments.filter(inv => inv.date && parseInt(inv.date.split('-')[2]) === day).reduce((s, inv) => s + (inv.type === 'minus' ? -inv.amount : inv.amount), 0);
+                row.push(dayInvest !== 0 ? dayInvest.toFixed(2) : '');
+                csv += row.join(';') + '\n';
+            }
+            csv += '\nИТОГО;';
+            let grandTotal = 0;
+            monthData.categories.forEach(cat => { let total = 0; for (let day = 1; day <= daysInMonth; day++) if (monthData.expenses[day] && monthData.expenses[day][cat]) total += parseFloat(monthData.expenses[day][cat]); grandTotal += total; csv += total.toFixed(2) + ';'; });
+            csv += grandTotal.toFixed(2) + ';';
+            const totalIncome = monthData.incomes.reduce((s, inc) => s + inc.amount, 0);
+            const totalInvest = monthData.investments.reduce((s, inv) => s + (inv.type === 'minus' ? -inv.amount : inv.amount), 0);
+            csv += totalIncome.toFixed(2) + ';' + totalInvest.toFixed(2) + '\n';
+            if (monthData.incomes.length > 0) { csv += '\nПополнения\nДата;Название;Сумма\n'; monthData.incomes.forEach(inc => csv += `${inc.date || '—'};${inc.name};${inc.amount.toFixed(2)}\n`); }
+            if (monthData.investments.length > 0) { csv += '\nИнвестиции\nДата;Актив;Тип;Сумма\n'; monthData.investments.forEach(inv => csv += `${inv.date};${inv.asset};${inv.type === 'minus' ? 'Изъятие' : 'Пополнение'};${inv.amount.toFixed(2)}\n`); }
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `budget_${currentMonth}.csv`; link.click();
+        }
+
+        function exportJSON() {
+            const data = { month: currentMonth, data: allData[currentMonth], assets: assetValues, percents: assetPercents, prices: assetPrices, shares: assetShares };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `budget_${currentMonth}.json`; link.click();
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported.month && imported.data) {
+                        allData[imported.month] = imported.data;
+                        if (imported.assets) { assetValues = imported.assets; saveAssets(); }
+                        if (imported.percents) { assetPercents = imported.percents; savePercents(); }
+                        if (imported.prices) { assetPrices = imported.prices; savePrices(); }
+                        if (imported.shares) { assetShares = imported.shares; saveShares(); }
+                        saveData();
+                        currentMonth = imported.month; document.getElementById('monthPicker').value = currentMonth; render(); alert('Данные загружены');
+                    } else { alert('Неверный формат файла'); }
+                } catch (err) { alert('Ошибка чтения: ' + err.message); }
+            };
+            reader.readAsText(file); event.target.value = '';
+        }
+
+        function clearMonth() {
+            if (!confirm('Очистить все данные за ' + currentMonth + '?')) return;
+            allData[currentMonth] = { categories: ["Супермаркеты", "ЖКХ", "Связь", "Отдых", "Ozon", "АЗС", "Прочее", "Импульс", "Переводы"], expenses: {}, incomes: [], investments: [], startBalance: 0 };
+            saveData(); render();
+        }
+
+        document.getElementById('monthPicker').value = currentMonth;
+        document.getElementById('investDate').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('incomeDate').value = new Date().toISOString().slice(0, 10);
+        initMonth(currentMonth); render();
+
+        document.getElementById('monthPicker').addEventListener('change', function(e) {
+            currentMonth = e.target.value; initMonth(currentMonth); render();
+        });
+    </script>
+</body>
+</html>
